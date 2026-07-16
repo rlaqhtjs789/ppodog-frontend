@@ -52,7 +52,7 @@ export function TitleHeader({ title, onBack, right, showBell, bellBadge, onBellP
   return (
     <View style={[styles.title, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.side}>
-        {onBack ? <IconButton name="chevron-left" size={18} onPress={onBack} accessibilityLabel="뒤로" /> : null}
+        {onBack ? <IconButton name="chevron-back" size={18} onPress={onBack} accessibilityLabel="뒤로" /> : null}
       </View>
       <Text style={styles.centerTitle} numberOfLines={1}>
         {title}

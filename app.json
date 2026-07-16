@@ -4,7 +4,7 @@
     "slug": "ppodog",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icons/ios-icon.png",
+    "icon": "./assets/app-icon/ios-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -13,12 +13,12 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#3DA35D",
-        "foregroundImage": "./assets/icons/android-adaptive-foreground.png"
+        "foregroundImage": "./assets/app-icon/android-adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/icons/favicon.png"
+      "favicon": "./assets/app-icon/favicon.png"
     },
     "plugins": [
       [

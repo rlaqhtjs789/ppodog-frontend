@@ -6,9 +6,12 @@
 ```
 assets/
 ├─ branding/    앱 화면 안에서 쓰는 로고
-├─ icons/       앱 아이콘(스토어/홈스크린) + 파비콘
+├─ app-icon/    앱 스토어/런처 아이콘 + 파비콘
+├─ icons/       UI 글리프 아이콘 (앱 화면 안 버튼·탭·라벨)
 └─ splash/      스플래시 영상 + 정적 스플래시 이미지
 ```
+
+> `app-icon/` = 앱 정체성(스토어/런처) · `icons/` = 화면 안에서 쓰는 작은 UI 아이콘. 헷갈리지 않게 분리했다.
 
 ---
 
@@ -25,7 +28,7 @@ assets/
 
 ---
 
-## icons/ — 앱 아이콘
+## app-icon/ — 앱 아이콘 (스토어/런처)
 
 | 파일 | 용도 | app.json 연결 |
 |---|---|---|
@@ -35,6 +38,40 @@ assets/
 | `android-round-preview.png` | Android 원형 마스크 **미리보기** (참고용, 빌드에 미사용) | — |
 
 Android 어댑티브 아이콘 배경은 이미지가 아니라 단색 `#3DA35D` (`android.adaptiveIcon.backgroundColor`).
+
+---
+
+## icons/ — UI 글리프 아이콘 (27종)
+
+앱 화면 안에서 쓰는 라인/채움 아이콘 SVG. 모두 24×24 viewBox(브랜드 발도장은 116×116),
+`currentColor` 기반이라 색만 넘겨 쓰면 된다. 스트로크 아이콘은 2px, round cap/join 통일.
+
+| 그룹 | 아이콘 |
+|---|---|
+| 브랜드 | `paw` · `paw-leaf` · `paw-tab` |
+| 탭바 | `home` · `calendar` · `paw-tab` |
+| 내비/헤더 | `chevron-back` · `chevron-right` · `bell` · `bell-outline` |
+| 액션 | `plus` · `pencil` · `camera` · `send` · `check` · `save` |
+| 메뉴/설정 | `gear` · `credit-card` · `chat` |
+| 산책/컨디션 | `sun` · `drop` · `poop` · `pause` · `location-pin` |
+| 등록 플로우 | `cake` · `male` · `female` · `dog` |
+
+### 사용법 — 이미 배선됨 ✅
+
+이 SVG들은 `react-native-svg-transformer`로 **컴포넌트처럼 로드**된다.
+화면에서는 `Icon` 컴포넌트로 이름만 넘겨 쓴다:
+
+```tsx
+import { Icon } from '@/components';
+
+<Icon name="dog" size={24} color={colors.green500} />
+```
+
+- 파일명 = 아이콘 이름 (`dog.svg` → `name="dog"`)
+- 모든 SVG는 `currentColor` 기반 → `color` prop으로 라인/채움 모두 recolor
+- 새 아이콘 추가: `assets/icons/`에 `.svg` 넣고 `src/components/base/Icon.tsx`의 `ICONS` 맵에 한 줄 추가
+
+관련 설정: `metro.config.js`(트랜스포머), `declarations.d.ts`(`*.svg` 타입 선언).
 
 ---
 

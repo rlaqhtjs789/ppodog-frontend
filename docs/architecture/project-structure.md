@@ -23,6 +23,8 @@ ppodog/
 | `index.ts` | Expo 진입점. `registerRootComponent(App)` 으로 `App.tsx`를 등록한다. 보통 수정할 일 없음. |
 | `App.tsx` | 앱 루트. **폰트 로드 → 영상 스플래시 → 실제 화면** 순서를 조율한다. 전역 Provider(SafeArea, Toast)도 여기서 감싼다. |
 | `app.json` | Expo 설정. 앱 이름·아이콘·스플래시 배경색·플러그인(`expo-splash-screen`, `expo-video`)을 정의. 아이콘/스플래시를 바꾸려면 여기. |
+| `metro.config.js` | Metro 번들러 설정. `.svg`를 컴포넌트로 import 하도록 `react-native-svg-transformer` 연결. |
+| `declarations.d.ts` | `*.svg` import 를 위한 TypeScript 모듈 선언. |
 | `tsconfig.json` | TypeScript strict 모드 + `@/*` → `src/*` 경로 별칭. |
 
 ---
@@ -34,7 +36,8 @@ ppodog/
 ```
 assets/
 ├─ branding/    로고 심볼·워드마크 (앱 화면 안에서 쓰는 로고)
-├─ icons/       앱 아이콘 (스토어/홈스크린용) + 파비콘
+├─ app-icon/    앱 아이콘 (스토어/런처용) + 파비콘
+├─ icons/       UI 글리프 아이콘 SVG (화면 안 버튼·탭)
 └─ splash/      스플래시 영상 + 정적 스플래시 이미지
 ```
 

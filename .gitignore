@@ -43,3 +43,6 @@ yarn-error.*
 # Claude / AI 도구 (로컬 전용 — 커밋하지 않음)
 .claude/
 CLAUDE.md
+
+# 로컬 참고/원본 에셋 스테이징 (저장소에 넣지 않음 — 필요분은 assets/ 로 정리됨)
+참고파일/
