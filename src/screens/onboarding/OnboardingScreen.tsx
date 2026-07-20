@@ -47,7 +47,7 @@ export function OnboardingScreen() {
           <Button
             variant="ghost"
             label="이미 계정이 있어요"
-            onPress={() => router.push('/register')}
+            onPress={() => router.push('/login')}
           />
         </View>
       </View>

@@ -1,5 +1,6 @@
 // 화면 배럴 — app/ 라우트 껍데기가 여기서 import 한다.
 export { OnboardingScreen } from './onboarding/OnboardingScreen';
+export { LoginScreen } from './login/LoginScreen';
 export { RegisterScreen } from './register/RegisterScreen';
 export { HomeScreen } from './home/HomeScreen';
 export { RecordsScreen } from './records/RecordsScreen';

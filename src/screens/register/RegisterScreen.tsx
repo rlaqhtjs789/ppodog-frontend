@@ -1,19 +1,389 @@
 import { useRouter } from 'expo-router';
-import { Placeholder } from '../Placeholder';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Chip, Icon, Text } from '@/components';
+import { dogService, type DogGender } from '@/features/dog';
+import { POPULAR_BREEDS } from '@/features/dog/breeds';
+import { colors, radius, spacing } from '@/theme';
+
+const TOTAL_STEPS = 5;
 
 /**
- * S2 강아지 등록 — 이름→견종→생일→성별→몸무게 스텝 플로우.
- * 지금은 흐름 확인용 스텁. 다음 슬라이스에서 dogService.create 로 로컬 저장까지 구현.
+ * S2 강아지 등록 — 로그인 없이 로컬 저장. 한 화면에 하나씩 스텝 플로우.
+ * 이름 → 견종 → 생년월일(나이 자동계산) → 성별 → 몸무게.
+ * 완료 시 dogService.create 로 AsyncStorage 저장 후 홈으로.
  */
 export function RegisterScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState('');
+  const [breed, setBreed] = useState('');
+  const [breedQuery, setBreedQuery] = useState('');
+  const [year, setYear] = useState('');
+  const [month, setMonth] = useState('');
+  const [day, setDay] = useState('');
+  const [gender, setGender] = useState<DogGender | undefined>(undefined);
+  const [neutered, setNeutered] = useState(false);
+  const [weight, setWeight] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const nickname = name.trim() || '우리 아이';
+
+  const age = useMemo(() => computeAge(year, month, day), [year, month, day]);
+
+  const filteredBreeds = useMemo(() => {
+    const q = breedQuery.trim();
+    if (!q) return POPULAR_BREEDS;
+    return POPULAR_BREEDS.filter((b) => b.includes(q));
+  }, [breedQuery]);
+
+  // 스텝별 다음 버튼 활성 조건 (이름·견종만 필수, 나머지는 선택)
+  const canProceed = step === 0 ? name.trim().length > 0 : step === 1 ? breed.length > 0 : true;
+
+  const goBack = () => (step === 0 ? router.back() : setStep((s) => s - 1));
+
+  const goNext = async () => {
+    if (step < TOTAL_STEPS - 1) {
+      setStep((s) => s + 1);
+      return;
+    }
+    setSaving(true);
+    try {
+      await dogService.create({
+        name: name.trim(),
+        breed,
+        birthday: toISODate(year, month, day),
+        gender,
+        neutered,
+        weightKg: weight ? Number(weight) : undefined,
+      });
+      router.replace('/(tabs)');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <Placeholder
-      screen="S2"
-      title="강아지 등록"
-      subtitle="이름 → 견종 → 생일 → 성별 → 몸무게 (스텝)"
-      actionLabel="등록 완료 → 홈"
-      onAction={() => router.replace('/(tabs)')}
-    />
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {/* 진행 헤더: 뒤로 + 진행바 + n/5 */}
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <Pressable onPress={goBack} hitSlop={10} style={styles.back} accessibilityRole="button">
+          <Icon name="chevron-back" size={22} color={colors.text900} />
+        </Pressable>
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, { width: `${((step + 1) / TOTAL_STEPS) * 100}%` }]} />
+        </View>
+        <Text style={styles.progressLabel}>{step + 1} / {TOTAL_STEPS}</Text>
+      </View>
+
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {step === 0 && (
+          <Step title={'우리 강아지\n이름이 뭐예요?'} subtitle="나중에 언제든 바꿀 수 있어요">
+            <View style={styles.underlineField}>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="이름 입력"
+                placeholderTextColor={colors.textDisabled}
+                style={styles.underlineInput}
+                autoFocus
+                returnKeyType="next"
+                maxLength={20}
+              />
+            </View>
+          </Step>
+        )}
+
+        {step === 1 && (
+          <Step title={`${nickname}는\n어떤 아이예요?`} subtitle="견종을 골라주세요 · 모르면 믹스견!">
+            <View style={styles.searchField}>
+              <TextInput
+                value={breedQuery}
+                onChangeText={setBreedQuery}
+                placeholder="견종 검색 (예: 푸들)"
+                placeholderTextColor={colors.textDisabled}
+                style={styles.searchInput}
+              />
+            </View>
+            <View style={styles.chipWrap}>
+              {filteredBreeds.map((b) => (
+                <Chip key={b} label={b} selected={breed === b} onPress={() => setBreed(b)} />
+              ))}
+              {breedQuery.trim().length > 0 && !POPULAR_BREEDS.includes(breedQuery.trim() as never) ? (
+                <Chip
+                  label={`"${breedQuery.trim()}" 직접 입력`}
+                  selected={breed === breedQuery.trim()}
+                  onPress={() => setBreed(breedQuery.trim())}
+                />
+              ) : null}
+            </View>
+          </Step>
+        )}
+
+        {step === 2 && (
+          <Step title={`${nickname} 생일은\n언제예요?`} subtitle="나이를 자동으로 계산해드려요">
+            <View style={styles.dateRow}>
+              <DateBox value={year} onChange={setYear} unit="년" width={92} max={4} />
+              <DateBox value={month} onChange={setMonth} unit="월" width={62} max={2} />
+              <DateBox value={day} onChange={setDay} unit="일" width={62} max={2} />
+            </View>
+            {age !== null ? (
+              <View style={styles.ageBadge}>
+                <Text style={styles.ageText}>{nickname}는 지금 {age}살이에요</Text>
+              </View>
+            ) : (
+              <Text variant="caption" style={styles.hint}>건강 기록에 활용돼요 · 모르면 건너뛰어도 돼요</Text>
+            )}
+          </Step>
+        )}
+
+        {step === 3 && (
+          <Step title={`${nickname}는 남아? 여아?`} subtitle="건강 기록에 활용돼요">
+            <View style={styles.genderRow}>
+              <GenderCard label="남아" icon="male" active={gender === 'male'} onPress={() => setGender('male')} />
+              <GenderCard label="여아" icon="female" active={gender === 'female'} onPress={() => setGender('female')} />
+            </View>
+            <Pressable style={styles.toggleRow} onPress={() => setNeutered((v) => !v)}>
+              <View style={[styles.checkbox, neutered && styles.checkboxOn]}>
+                {neutered ? <Icon name="check" size={16} color={colors.white} /> : null}
+              </View>
+              <Text variant="body" color={colors.text900} style={styles.toggleLabel}>중성화 했어요</Text>
+            </Pressable>
+          </Step>
+        )}
+
+        {step === 4 && (
+          <Step title={'몸무게는\n얼마나 나가요?'} subtitle="건강 기록에 활용돼요">
+            <View style={styles.weightField}>
+              <TextInput
+                value={weight}
+                onChangeText={(t) => setWeight(t.replace(/[^0-9.]/g, ''))}
+                placeholder="0.0"
+                placeholderTextColor={colors.textDisabled}
+                style={styles.weightInput}
+                keyboardType="decimal-pad"
+                autoFocus
+                maxLength={5}
+              />
+              <Text style={styles.weightUnit}>kg</Text>
+            </View>
+          </Step>
+        )}
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.xl }]}>
+        <Button
+          label={step === TOTAL_STEPS - 1 ? '완료' : '다음'}
+          onPress={goNext}
+          disabled={!canProceed}
+          loading={saving}
+        />
+      </View>
+    </KeyboardAvoidingView>
   );
 }
+
+/* ---------- 스텝 내부 조각 ---------- */
+
+function Step({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.step}>
+      <Text style={styles.stepTitle}>{title}</Text>
+      <Text variant="body" color={colors.text400} style={styles.stepSubtitle}>{subtitle}</Text>
+      <View style={styles.stepControl}>{children}</View>
+    </View>
+  );
+}
+
+function DateBox({
+  value,
+  onChange,
+  unit,
+  width,
+  max,
+}: {
+  value: string;
+  onChange: (t: string) => void;
+  unit: string;
+  width: number;
+  max: number;
+}) {
+  return (
+    <View style={styles.dateBoxWrap}>
+      <View style={[styles.dateBox, { width }]}>
+        <TextInput
+          value={value}
+          onChangeText={(t) => onChange(t.replace(/[^0-9]/g, '').slice(0, max))}
+          placeholder={'0'.repeat(max === 4 ? 4 : 1)}
+          placeholderTextColor={colors.textDisabled}
+          keyboardType="number-pad"
+          style={styles.dateInput}
+          maxLength={max}
+        />
+      </View>
+      <Text variant="caption" style={styles.dateUnit}>{unit}</Text>
+    </View>
+  );
+}
+
+/** 성별 아이콘 고정 색 — 선택 여부와 무관하게 남아=파랑/여아=핑크(디자인 색 코드) */
+const GENDER_ICON_COLOR = { male: '#4A90D9', female: '#D96A9C' } as const;
+
+function GenderCard({
+  label,
+  icon,
+  active,
+  onPress,
+}: {
+  label: string;
+  icon: 'male' | 'female';
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={[styles.genderCard, active && styles.genderCardOn]} onPress={onPress}>
+      <Icon name={icon} size={32} color={GENDER_ICON_COLOR[icon]} />
+      <Text style={styles.genderLabel} color={active ? colors.green700 : colors.text600}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/* ---------- 헬퍼 ---------- */
+
+function toISODate(y: string, m: string, d: string): string | undefined {
+  if (!y || y.length < 4) return undefined;
+  const mm = (m || '1').padStart(2, '0');
+  const dd = (d || '1').padStart(2, '0');
+  return `${y}-${mm}-${dd}`;
+}
+
+function computeAge(y: string, m: string, d: string): number | null {
+  if (!y || y.length < 4) return null;
+  const year = Number(y);
+  if (Number.isNaN(year) || year < 1990 || year > new Date().getFullYear()) return null;
+  const now = new Date();
+  let age = now.getFullYear() - year;
+  const mm = Number(m) || 1;
+  const dd = Number(d) || 1;
+  const hadBirthday = now.getMonth() + 1 > mm || (now.getMonth() + 1 === mm && now.getDate() >= dd);
+  if (!hadBirthday) age -= 1;
+  return Math.max(0, age);
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.surface },
+
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xl },
+  back: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+  progressTrack: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.green100, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green500 },
+  progressLabel: { fontSize: 13, fontWeight: '700', color: colors.text400 },
+
+  body: { flex: 1 },
+  bodyContent: { paddingHorizontal: 28, paddingTop: 36, paddingBottom: spacing.xl },
+
+  step: { gap: spacing.md },
+  stepTitle: { fontSize: 26, fontWeight: '800', color: colors.text900, lineHeight: 35 },
+  stepSubtitle: {},
+  stepControl: { marginTop: spacing.xxl },
+
+  underlineField: { borderBottomWidth: 2, borderBottomColor: colors.green500, paddingVertical: spacing.sm },
+  underlineInput: { fontSize: 24, fontWeight: '700', color: colors.text900, padding: 0 },
+
+  searchField: {
+    height: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  searchInput: { fontSize: 15, color: colors.text900, padding: 0 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+
+  dateRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  dateBoxWrap: { alignItems: 'center', gap: 6 },
+  dateBox: {
+    height: 64,
+    borderRadius: radius.lg,
+    backgroundColor: colors.bg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateInput: { fontSize: 24, fontWeight: '800', color: colors.text900, textAlign: 'center', padding: 0, width: '100%' },
+  dateUnit: { color: colors.text400 },
+  ageBadge: {
+    marginTop: spacing.xl,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.green100,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  ageText: { fontSize: 15, fontWeight: '700', color: colors.green700 },
+  hint: { marginTop: spacing.lg },
+
+  genderRow: { flexDirection: 'row', gap: spacing.md },
+  genderCard: {
+    flex: 1,
+    borderRadius: radius.xxl,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  genderCardOn: { backgroundColor: colors.green100, borderColor: colors.green500, borderWidth: 2 },
+  genderLabel: { fontSize: 16, fontWeight: '800' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
+  checkbox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: colors.green500, borderColor: colors.green500 },
+  toggleLabel: {},
+
+  weightField: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderBottomWidth: 2, borderBottomColor: colors.green500, paddingVertical: spacing.sm },
+  weightInput: { flex: 1, fontSize: 40, fontWeight: '800', color: colors.text900, padding: 0 },
+  weightUnit: { fontSize: 20, fontWeight: '700', color: colors.text400, marginBottom: 6 },
+
+  footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
+});
