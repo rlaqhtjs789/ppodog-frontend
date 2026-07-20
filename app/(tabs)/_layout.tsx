@@ -9,7 +9,7 @@ import { colors, radius, shadow } from '@/theme';
 const TAB_META: Record<string, { icon: IconName; label: string }> = {
   index: { icon: 'home', label: '홈' },
   records: { icon: 'calendar', label: '기록' },
-  my: { icon: 'paw-tab', label: '마이' },
+  my: { icon: 'paw-tab', label: '나의 뽀독' },
 };
 
 const PAD = 5; // 알약 안쪽 여백(하이라이트 상하좌우)
