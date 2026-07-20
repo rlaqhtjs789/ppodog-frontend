@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, shadow, spacing } from '../../theme';
 import { PawLogo } from '../brand/PawLogo';
 import { IconButton } from './IconButton';
+import { NotificationBell } from './NotificationBell';
 import { Text } from './Text';
 
 type CommonProps = {
@@ -30,7 +31,7 @@ export function MainHeader({ title, showBell = true, bellBadge, onBellPress }: M
         <PawLogo size={24} />
         <Text style={styles.mainTitle}>{title}</Text>
       </View>
-      {showBell ? <IconButton name="bell" filled badge={bellBadge} onPress={onBellPress} accessibilityLabel="알림" /> : null}
+      {showBell ? <NotificationBell hasNew={bellBadge} onPress={onBellPress} ringColor={colors.bg} /> : null}
     </View>
   );
 }
@@ -48,7 +49,7 @@ export type TitleHeaderProps = CommonProps & {
  */
 export function TitleHeader({ title, onBack, right, showBell, bellBadge, onBellPress }: TitleHeaderProps) {
   const insets = useSafeAreaInsets();
-  const rightNode = right ?? (showBell ? <IconButton name="bell" badge={bellBadge} onPress={onBellPress} accessibilityLabel="알림" /> : null);
+  const rightNode = right ?? (showBell ? <NotificationBell hasNew={bellBadge} onPress={onBellPress} ringColor={colors.surface} /> : null);
   return (
     <View style={[styles.title, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.side}>

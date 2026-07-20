@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -37,6 +39,18 @@ export function RegisterScreen() {
   const [neutered, setNeutered] = useState(false);
   const [weight, setWeight] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // 진행바 — 스텝 변경 시 폭을 부드럽게 채움(토스 느낌). 트랙 실측 폭 기준 px 애니메이션.
+  const [trackWidth, setTrackWidth] = useState(0);
+  const progress = useRef(new Animated.Value((step + 1) / TOTAL_STEPS)).current;
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: (step + 1) / TOTAL_STEPS,
+      duration: 380,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [step, progress]);
 
   const nickname = name.trim() || '우리 아이';
 
@@ -84,8 +98,16 @@ export function RegisterScreen() {
         <Pressable onPress={goBack} hitSlop={10} style={styles.back} accessibilityRole="button">
           <Icon name="chevron-back" size={22} color={colors.text900} />
         </Pressable>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${((step + 1) / TOTAL_STEPS) * 100}%` }]} />
+        <View
+          style={styles.progressTrack}
+          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+        >
+          <Animated.View
+            style={[
+              styles.progressFill,
+              { width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth] }) },
+            ]}
+          />
         </View>
         <Text style={styles.progressLabel}>{step + 1} / {TOTAL_STEPS}</Text>
       </View>

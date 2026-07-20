@@ -28,6 +28,9 @@ export type { IconName, IconProps } from './Icon';
 export { IconButton } from './IconButton';
 export type { IconButtonProps } from './IconButton';
 
+export { NotificationBell } from './NotificationBell';
+export type { NotificationBellProps } from './NotificationBell';
+
 export { MainHeader, TitleHeader } from './Header';
 export type { MainHeaderProps, TitleHeaderProps } from './Header';
 
