@@ -3,6 +3,7 @@
     "name": "ppodog",
     "slug": "ppodog",
     "version": "1.0.0",
+    "scheme": "ppodog",
     "orientation": "portrait",
     "icon": "./assets/app-icon/ios-icon.png",
     "userInterfaceStyle": "light",
@@ -27,7 +28,8 @@
           "backgroundColor": "#F7FAF8"
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-router"
     ]
   }
 }

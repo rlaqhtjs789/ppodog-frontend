@@ -1,0 +1,44 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { CreateWalkInput, Walk } from './types';
+
+const STORAGE_KEY = 'ppodog.walks.v1';
+
+/**
+ * 산책 서비스 인터페이스. dogService와 동일 원칙 — 로컬 구현이며
+ * 백엔드 연동 시 HTTP 구현으로 교체(화면 불변).
+ */
+export interface WalkService {
+  list(): Promise<Walk[]>;
+  get(id: string): Promise<Walk | undefined>;
+  create(input: CreateWalkInput): Promise<Walk>;
+}
+
+async function readAll(): Promise<Walk[]> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  return raw ? (JSON.parse(raw) as Walk[]) : [];
+}
+
+async function writeAll(walks: Walk[]): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(walks));
+}
+
+/** 게스트 모드용 로컬 구현 */
+export const walkService: WalkService = {
+  async list() {
+    return readAll();
+  },
+  async get(id) {
+    const walks = await readAll();
+    return walks.find((w) => w.id === id);
+  },
+  async create(input) {
+    const walks = await readAll();
+    const walk: Walk = {
+      ...input,
+      id: `${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    await writeAll([...walks, walk]);
+    return walk;
+  },
+};
