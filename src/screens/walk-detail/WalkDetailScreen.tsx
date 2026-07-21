@@ -4,11 +4,15 @@ import { Animated, Easing, Pressable, ScrollView, Share, StyleSheet, TextInput, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polyline } from 'react-native-svg';
 import { Icon, PawLogo, Text, TitleHeader, useToast } from '@/components';
+import { LoginSheet } from '@/features/auth';
 import { dogService, type Dog } from '@/features/dog';
 import { walkService, type Walk, type WalkCondition } from '@/features/walk';
 import { colors, fontFamily, radius, shadow, spacing } from '@/theme';
 
 const EMPTY_CONDITION: WalkCondition = { pee: 0, poo: 0, note: '' };
+
+// 첫 산책 완료 후 로그인 유도 시트는 세션당 1회만 (게스트 → 가입 유도)
+let loginPromptedThisSession = false;
 
 /**
  * S7 산책 완료 / 상세 — 완료 직후와 기록 상세 겸용.
@@ -24,15 +28,25 @@ export function WalkDetailScreen() {
   const [walk, setWalk] = useState<Walk | null | undefined>(undefined); // undefined=로딩, null=없음
   const [dogs, setDogs] = useState<Dog[]>([]);
   const [condition, setCondition] = useState<WalkCondition>(EMPTY_CONDITION);
+  const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      const [w, ds] = await Promise.all([id ? walkService.get(id) : undefined, dogService.list()]);
+      const [w, ds, all] = await Promise.all([
+        id ? walkService.get(id) : undefined,
+        dogService.list(),
+        walkService.list(),
+      ]);
       if (!active) return;
       setWalk(w ?? null);
       setDogs(ds);
       if (w?.condition) setCondition({ ...EMPTY_CONDITION, ...w.condition });
+      // 첫 산책(총 1건) 완료 직후 → 로그인 유도 시트 1회
+      if (w && all.length === 1 && !loginPromptedThisSession) {
+        loginPromptedThisSession = true;
+        setShowLogin(true);
+      }
     })();
     return () => {
       active = false;
@@ -167,6 +181,17 @@ export function WalkDetailScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      {/* S1b 간편가입 유도 — 첫 산책 완료 후. 실제 인증은 백엔드 연동 후라 지금은 안내 */}
+      <LoginSheet
+        visible={showLogin}
+        dogName={dogLabel || undefined}
+        onClose={() => setShowLogin(false)}
+        onLogin={() => {
+          setShowLogin(false);
+          toast.show('로그인은 곧 준비돼요', { emoji: '🐾' });
+        }}
+      />
     </View>
   );
 }
@@ -394,6 +419,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.lg,
+    fontFamily: 'Pretendard-Regular',
     fontSize: 14,
     lineHeight: 20,
     color: colors.text900,

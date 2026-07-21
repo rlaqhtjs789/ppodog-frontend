@@ -8,11 +8,25 @@ import { colors } from './colors';
  * · Jua: 완료 카드·스탯 숫자·스플래시 등 "감정 피크 순간에만".
  */
 export const fontFamily = {
-  /** UI 전체. undefined = 시스템 폰트(한글 렌더링 양호). Pretendard 번들 시 'Pretendard' 로 교체 */
-  ui: undefined as string | undefined,
+  /** UI 기본 패밀리(Regular). 실제 weight별 패밀리는 Text가 pretendardByWeight로 치환 */
+  ui: 'Pretendard-Regular',
   /** 브랜드 모먼트 전용 (Jua) — @expo-google-fonts/jua 로 로드 */
   brand: 'Jua_400Regular',
 } as const;
+
+/**
+ * fontWeight → Pretendard 패밀리 매핑. RN은 커스텀 폰트 weight를 자동 합성하지 않으므로
+ * weight마다 번들된 패밀리를 직접 선택한다. (Medium 500은 번들 생략 → SemiBold로 매핑)
+ */
+export const pretendardByWeight: Record<string, string> = {
+  normal: 'Pretendard-Regular',
+  '400': 'Pretendard-Regular',
+  '500': 'Pretendard-SemiBold',
+  '600': 'Pretendard-SemiBold',
+  '700': 'Pretendard-Bold',
+  bold: 'Pretendard-Bold',
+  '800': 'Pretendard-ExtraBold',
+};
 
 type Variant = {
   fontSize: number;

@@ -29,5 +29,5 @@ const styles = StyleSheet.create({
   root: { alignItems: 'center', gap: 14 },
   text: { alignItems: 'center', gap: 2 },
   name: { fontFamily: fontFamily.brand },
-  sub: { fontSize: 11, letterSpacing: 4, fontWeight: '700' },
+  sub: { fontFamily: 'Pretendard-Bold', fontSize: 11, letterSpacing: 4 },
 });

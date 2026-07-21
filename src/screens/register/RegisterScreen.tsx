@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   stepControl: { marginTop: spacing.xxl },
 
   underlineField: { borderBottomWidth: 2, borderBottomColor: colors.green500, paddingVertical: spacing.sm },
-  underlineInput: { fontSize: 24, fontWeight: '700', color: colors.text900, padding: 0 },
+  underlineInput: { fontFamily: 'Pretendard-Bold', fontSize: 24, color: colors.text900, padding: 0 },
 
   searchField: {
     height: 46,
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  searchInput: { fontSize: 15, color: colors.text900, padding: 0 },
+  searchInput: { fontFamily: 'Pretendard-Regular', fontSize: 15, color: colors.text900, padding: 0 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
 
   dateRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateInput: { fontSize: 24, fontWeight: '800', color: colors.text900, textAlign: 'center', padding: 0, width: '100%' },
+  dateInput: { fontFamily: 'Pretendard-ExtraBold', fontSize: 24, color: colors.text900, textAlign: 'center', padding: 0, width: '100%' },
   dateUnit: { color: colors.text400 },
   ageBadge: {
     marginTop: spacing.xl,
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   toggleLabel: {},
 
   weightField: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderBottomWidth: 2, borderBottomColor: colors.green500, paddingVertical: spacing.sm },
-  weightInput: { flex: 1, fontSize: 40, fontWeight: '800', color: colors.text900, padding: 0 },
+  weightInput: { flex: 1, fontFamily: 'Pretendard-ExtraBold', fontSize: 40, color: colors.text900, padding: 0 },
   weightUnit: { fontSize: 20, fontWeight: '700', color: colors.text400, marginBottom: 6 },
 
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },

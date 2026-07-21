@@ -32,7 +32,14 @@
         }
       ],
       "expo-video",
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "산책 경로를 발도장으로 기록하려면 위치 권한이 필요해요. 위치 정보는 산책 기록에만 쓰여요."
+        }
+      ],
+      "expo-status-bar"
     ]
   }
 }

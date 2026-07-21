@@ -1,11 +1,12 @@
+import * as Location from 'expo-location';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, MainHeader, Text } from '@/components';
-import { dogService } from '@/features/dog';
-import { walkService } from '@/features/walk';
+import { dogService, type Dog } from '@/features/dog';
+import { DogSelectSheet, LocationConsentSheet, walkService } from '@/features/walk';
 import { colors, fontFamily, radius, shadow, spacing } from '@/theme';
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
@@ -73,17 +74,20 @@ function computeWeek(startTimes: string[]): { walked: boolean[]; count: number; 
 export function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [dogName, setDogName] = useState<string | null>(null);
+  const [dogs, setDogs] = useState<Dog[]>([]);
   const [week, setWeek] = useState(() => computeWeek([]));
+  const [showDogSelect, setShowDogSelect] = useState(false);
+  const [showConsent, setShowConsent] = useState(false);
+  const pendingDogIds = useRef<string[]>([]);
 
   // 탭 진입/복귀마다 최신 강아지·산책 데이터 반영 (등록·산책 완료 후 갱신)
   useFocusEffect(
     useCallback(() => {
       let active = true;
       (async () => {
-        const [dogs, walks] = await Promise.all([dogService.list(), walkService.list()]);
+        const [ds, walks] = await Promise.all([dogService.list(), walkService.list()]);
         if (!active) return;
-        setDogName(dogs[0]?.name ?? null);
+        setDogs(ds);
         setWeek(computeWeek(walks.map((w) => w.startedAt)));
       })();
       return () => {
@@ -92,7 +96,28 @@ export function HomeScreen() {
     }, [])
   );
 
+  const dogName = dogs[0]?.name ?? null;
   const greeting = dogName ? `${withRang(dogName)} 오늘,` : '오늘도,';
+
+  const goWalk = (dogIds: string[]) =>
+    router.push({ pathname: '/walk/active', params: { dogIds: dogIds.join(',') } });
+
+  // 위치 권한이 이미 있으면 바로 산책, 없으면 동의 안내 시트 먼저
+  const startWalk = async (dogIds: string[]) => {
+    const { granted } = await Location.getForegroundPermissionsAsync();
+    if (granted) {
+      goWalk(dogIds);
+    } else {
+      pendingDogIds.current = dogIds;
+      setShowConsent(true);
+    }
+  };
+
+  // 산책 시작 CTA: 2마리+면 강아지 선택 시트, 아니면 바로 진행
+  const onStartPress = () => {
+    if (dogs.length >= 2) setShowDogSelect(true);
+    else startWalk(dogs[0] ? [dogs[0].id] : []);
+  };
 
   return (
     <View style={styles.root}>
@@ -115,7 +140,7 @@ export function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="산책 시작"
-          onPress={() => router.push('/walk/active')}
+          onPress={onStartPress}
           style={({ pressed }) => pressed && styles.ctaPressed}
         >
           <LinearGradient
@@ -168,6 +193,25 @@ export function HomeScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* 강아지 선택 (2마리+) → 위치 동의 → 산책 시작 */}
+      <DogSelectSheet
+        visible={showDogSelect}
+        dogs={dogs}
+        onClose={() => setShowDogSelect(false)}
+        onConfirm={(ids) => {
+          setShowDogSelect(false);
+          startWalk(ids);
+        }}
+      />
+      <LocationConsentSheet
+        visible={showConsent}
+        onClose={() => setShowConsent(false)}
+        onAgree={() => {
+          setShowConsent(false);
+          goWalk(pendingDogIds.current); // OS 권한 팝업은 S6 진입 시 요청
+        }}
+      />
     </View>
   );
 }

@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 28 },
   textBlock: { alignItems: 'center', gap: 10 },
   brand: { fontFamily: fontFamily.brand, fontSize: 46, color: colors.green700, lineHeight: 52 },
-  tagline: { fontSize: 17, color: colors.text600, textAlign: 'center', lineHeight: 27 },
+  tagline: { fontFamily: fontFamily.ui, fontSize: 17, color: colors.text600, textAlign: 'center', lineHeight: 27 },
   actions: { alignSelf: 'stretch', gap: spacing.md },
 });

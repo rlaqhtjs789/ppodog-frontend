@@ -1,6 +1,6 @@
 export { colors } from './colors';
 export type { ColorToken } from './colors';
-export { typography, fontFamily } from './typography';
+export { typography, fontFamily, pretendardByWeight } from './typography';
 export type { TypographyVariant } from './typography';
 export { spacing, radius, hitSize, shadow } from './layout';
 export { useAppFonts } from './useAppFonts';
