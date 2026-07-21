@@ -2,6 +2,7 @@
 export { OnboardingScreen } from './onboarding/OnboardingScreen';
 export { LoginScreen } from './login/LoginScreen';
 export { RegisterScreen } from './register/RegisterScreen';
+export { DogEditScreen } from './dog-edit/DogEditScreen';
 export { HomeScreen } from './home/HomeScreen';
 export { RecordsScreen } from './records/RecordsScreen';
 export { MyScreen } from './my/MyScreen';

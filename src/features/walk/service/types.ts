@@ -9,6 +9,16 @@ export interface GeoPoint {
   t: number;
 }
 
+/** 오늘 컨디션(S7) — 전부 선택 입력. 건강 기록으로 쌓임. */
+export interface WalkCondition {
+  /** 소변 횟수 */
+  pee: number;
+  /** 대변 횟수 */
+  poo: number;
+  /** 특이사항 메모 */
+  note: string;
+}
+
 export interface Walk {
   id: string;
   /** 산책에 참여한 강아지들 (다견: Walk ↔ Dog N:M) */
@@ -18,6 +28,8 @@ export interface Walk {
   distanceM: number;
   durationS: number;
   path: GeoPoint[];
+  /** 완료 화면(S7)에서 기록하는 오늘 컨디션 (선택) */
+  condition?: WalkCondition;
   createdAt: string;
 }
 

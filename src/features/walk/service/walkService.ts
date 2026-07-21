@@ -11,6 +11,8 @@ export interface WalkService {
   list(): Promise<Walk[]>;
   get(id: string): Promise<Walk | undefined>;
   create(input: CreateWalkInput): Promise<Walk>;
+  /** 일부 필드만 수정(S7 오늘 컨디션 등). id/createdAt 은 못 바꾼다. */
+  update(id: string, patch: Partial<CreateWalkInput>): Promise<Walk | undefined>;
 }
 
 async function readAll(): Promise<Walk[]> {
@@ -40,5 +42,15 @@ export const walkService: WalkService = {
     };
     await writeAll([...walks, walk]);
     return walk;
+  },
+  async update(id, patch) {
+    const walks = await readAll();
+    const idx = walks.findIndex((w) => w.id === id);
+    if (idx === -1) return undefined;
+    const updated: Walk = { ...walks[idx], ...patch };
+    const next = [...walks];
+    next[idx] = updated;
+    await writeAll(next);
+    return updated;
   },
 };

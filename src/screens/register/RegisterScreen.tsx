@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
@@ -19,16 +19,30 @@ import { colors, radius, spacing } from '@/theme';
 
 const TOTAL_STEPS = 5;
 
+/** 편집 모드에서 단일 필드 ↔ 스텝 매핑 */
+export type EditableField = 'name' | 'breed' | 'birthday' | 'gender' | 'weight';
+const FIELD_STEP: Record<EditableField, number> = { name: 0, breed: 1, birthday: 2, gender: 3, weight: 4 };
+const FIELD_TITLE: Record<EditableField, string> = {
+  name: '이름 수정',
+  breed: '견종 수정',
+  birthday: '생년월일 수정',
+  gender: '성별 수정',
+  weight: '몸무게 수정',
+};
+
 /**
- * S2 강아지 등록 — 로그인 없이 로컬 저장. 한 화면에 하나씩 스텝 플로우.
- * 이름 → 견종 → 생년월일(나이 자동계산) → 성별 → 몸무게.
- * 완료 시 dogService.create 로 AsyncStorage 저장 후 홈으로.
+ * S2 강아지 등록 / S2-E 필드 수정 — 로그인 없이 로컬 저장. 한 화면에 하나씩 스텝 플로우.
+ * - 등록 모드(기본): 이름 → 견종 → 생년월일 → 성별 → 몸무게 5스텝 후 dogService.create → 홈.
+ * - 수정 모드(`mode=edit&dogId=&field=`): 해당 필드 스텝 하나만 프리필로 열어 dogService.update → 뒤로.
  */
 export function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ mode?: string; dogId?: string; field?: string }>();
+  const isEdit = params.mode === 'edit';
+  const editField = (params.field as EditableField | undefined) ?? undefined;
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(isEdit && editField ? FIELD_STEP[editField] : 0);
   const [name, setName] = useState('');
   const [breed, setBreed] = useState('');
   const [breedQuery, setBreedQuery] = useState('');
@@ -39,6 +53,30 @@ export function RegisterScreen() {
   const [neutered, setNeutered] = useState(false);
   const [weight, setWeight] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // 수정 모드: 기존 강아지 값으로 프리필
+  useEffect(() => {
+    if (!isEdit || !params.dogId) return;
+    let active = true;
+    (async () => {
+      const dog = await dogService.get(params.dogId as string);
+      if (!active || !dog) return;
+      setName(dog.name);
+      setBreed(dog.breed);
+      if (dog.birthday) {
+        const [y, m, d] = dog.birthday.split('-');
+        setYear(y ?? '');
+        setMonth(m ? String(Number(m)) : '');
+        setDay(d ? String(Number(d)) : '');
+      }
+      setGender(dog.gender);
+      setNeutered(!!dog.neutered);
+      setWeight(dog.weightKg != null ? String(dog.weightKg) : '');
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isEdit, params.dogId]);
 
   // 진행바 — 스텝 변경 시 폭을 부드럽게 채움(토스 느낌). 트랙 실측 폭 기준 px 애니메이션.
   const [trackWidth, setTrackWidth] = useState(0);
@@ -65,9 +103,22 @@ export function RegisterScreen() {
   // 스텝별 다음 버튼 활성 조건 (이름·견종만 필수, 나머지는 선택)
   const canProceed = step === 0 ? name.trim().length > 0 : step === 1 ? breed.length > 0 : true;
 
-  const goBack = () => (step === 0 ? router.back() : setStep((s) => s - 1));
+  const goBack = () => (isEdit || step === 0 ? router.back() : setStep((s) => s - 1));
+
+  // 수정 모드: 해당 필드만 patch 로 저장 후 S2-E 로 복귀
+  const saveEdit = async () => {
+    if (!isEdit || !editField || !params.dogId) return;
+    setSaving(true);
+    try {
+      await dogService.update(params.dogId, fieldPatch(editField, { name, breed, year, month, day, gender, neutered, weight }));
+      router.back();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const goNext = async () => {
+    if (isEdit) return saveEdit();
     if (step < TOTAL_STEPS - 1) {
       setStep((s) => s + 1);
       return;
@@ -93,23 +144,31 @@ export function RegisterScreen() {
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* 진행 헤더: 뒤로 + 진행바 + n/5 */}
+      {/* 헤더: 등록=뒤로+진행바+n/5, 수정=뒤로+필드 타이틀 */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Pressable onPress={goBack} hitSlop={10} style={styles.back} accessibilityRole="button">
           <Icon name="chevron-back" size={22} color={colors.text900} />
         </Pressable>
-        <View
-          style={styles.progressTrack}
-          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-        >
-          <Animated.View
-            style={[
-              styles.progressFill,
-              { width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth] }) },
-            ]}
-          />
-        </View>
-        <Text style={styles.progressLabel}>{step + 1} / {TOTAL_STEPS}</Text>
+        {isEdit ? (
+          <Text style={styles.editTitle} numberOfLines={1}>
+            {editField ? FIELD_TITLE[editField] : '수정'}
+          </Text>
+        ) : (
+          <>
+            <View
+              style={styles.progressTrack}
+              onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+            >
+              <Animated.View
+                style={[
+                  styles.progressFill,
+                  { width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth] }) },
+                ]}
+              />
+            </View>
+            <Text style={styles.progressLabel}>{step + 1} / {TOTAL_STEPS}</Text>
+          </>
+        )}
       </View>
 
       <ScrollView
@@ -214,7 +273,7 @@ export function RegisterScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.xl }]}>
         <Button
-          label={step === TOTAL_STEPS - 1 ? '완료' : '다음'}
+          label={isEdit ? '저장' : step === TOTAL_STEPS - 1 ? '완료' : '다음'}
           onPress={goNext}
           disabled={!canProceed}
           loading={saving}
@@ -299,6 +358,33 @@ function GenderCard({
 
 /* ---------- 헬퍼 ---------- */
 
+type EditState = {
+  name: string;
+  breed: string;
+  year: string;
+  month: string;
+  day: string;
+  gender: DogGender | undefined;
+  neutered: boolean;
+  weight: string;
+};
+
+/** 수정 모드에서 편집 필드 하나만 담은 patch 를 만든다. */
+function fieldPatch(field: EditableField, s: EditState) {
+  switch (field) {
+    case 'name':
+      return { name: s.name.trim() };
+    case 'breed':
+      return { breed: s.breed };
+    case 'birthday':
+      return { birthday: toISODate(s.year, s.month, s.day) };
+    case 'gender':
+      return { gender: s.gender, neutered: s.neutered };
+    case 'weight':
+      return { weightKg: s.weight ? Number(s.weight) : undefined };
+  }
+}
+
 function toISODate(y: string, m: string, d: string): string | undefined {
   if (!y || y.length < 4) return undefined;
   const mm = (m || '1').padStart(2, '0');
@@ -327,6 +413,7 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.green100, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green500 },
   progressLabel: { fontSize: 13, fontWeight: '700', color: colors.text400 },
+  editTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '700', color: colors.text900, marginRight: 32 },
 
   body: { flex: 1 },
   bodyContent: { paddingHorizontal: 28, paddingTop: 36, paddingBottom: spacing.xl },
