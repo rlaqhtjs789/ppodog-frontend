@@ -106,7 +106,7 @@ export function WalkCompleteScreen() {
         onBack={() => (isEdit ? router.back() : router.replace('/(tabs)'))}
         showBell={!isEdit}
         bellBadge={!isEdit}
-        onBellPress={() => {}}
+        onBellPress={() => router.push('/notifications')}
       />
 
       <ScrollView

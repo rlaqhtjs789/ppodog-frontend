@@ -42,7 +42,7 @@ export function MyScreen() {
 
   return (
     <View style={styles.root}>
-      <MainHeader title="나의 뽀독" showBell bellBadge onBellPress={() => {}} />
+      <MainHeader title="나의 뽀독" showBell bellBadge onBellPress={() => router.push('/notifications')} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -120,7 +120,7 @@ export function MyScreen() {
               동시에 dogService 의 GUEST_MAX_DOGS 캡도 연동 시 완화. 지금은 인증 상태가 없어 항상 게스트라 안내만.
           */}
           <MenuRow icon="plus" label="강아지 추가" onPress={() => soon('강아지 추가')} />
-          <MenuRow icon="bell" label="알림 설정" value="켜짐" onPress={() => soon('알림 설정')} />
+          <MenuRow icon="bell" label="알림 설정" value="켜짐" onPress={() => router.push('/notifications/settings')} />
           {/* [MVP 이후 보류] 구독 관리 — 결제 붙일 때 복구:
           <MenuRow icon="credit-card" label="구독 관리" value="무료" onPress={() => soon('구독 관리')} /> */}
           <MenuRow icon="chat" label="문의하기" onPress={() => router.push('/inquiry')} />

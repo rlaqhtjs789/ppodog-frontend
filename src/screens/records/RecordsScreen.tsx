@@ -105,7 +105,7 @@ export function RecordsScreen() {
   if (walks.length === 0) {
     return (
       <View style={styles.root}>
-        <MainHeader title="기록" showBell onBellPress={() => {}} />
+        <MainHeader title="기록" showBell onBellPress={() => router.push('/notifications')} />
         <View style={styles.emptyFull}>
           <View style={styles.emptyBigCircle}>
             <Icon name="paw" size={56} color={colors.green500} />
@@ -132,7 +132,7 @@ export function RecordsScreen() {
 
   return (
     <View style={styles.root}>
-      <MainHeader title="기록" showBell bellBadge onBellPress={() => {}} />
+      <MainHeader title="기록" showBell bellBadge onBellPress={() => router.push('/notifications')} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

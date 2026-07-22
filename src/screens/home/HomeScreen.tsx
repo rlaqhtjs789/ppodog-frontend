@@ -121,7 +121,7 @@ export function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      <MainHeader title="홈" showBell bellBadge onBellPress={() => {}} />
+      <MainHeader title="홈" showBell bellBadge onBellPress={() => router.push('/notifications')} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

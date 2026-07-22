@@ -40,7 +40,7 @@ export function InquiryListScreen() {
         onBack={() => router.back()}
         showBell
         bellBadge
-        onBellPress={() => toast.show('알림은 곧 준비돼요', { emoji: '🐾' })}
+        onBellPress={() => router.push('/notifications')}
       />
 
       {items.length === 0 ? (
