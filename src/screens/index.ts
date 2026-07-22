@@ -8,6 +8,8 @@ export { RecordsScreen } from './records/RecordsScreen';
 export { MyScreen } from './my/MyScreen';
 export { InquiryListScreen } from './inquiry/InquiryListScreen';
 export { InquiryDetailScreen } from './inquiry/InquiryDetailScreen';
+export { AccountScreen } from './account/AccountScreen';
+export { WithdrawScreen } from './account/WithdrawScreen';
 export { WalkActiveScreen } from './walk-active/WalkActiveScreen';
 export { WalkCompleteScreen } from './walk-complete/WalkCompleteScreen';
 export { WalkDetailScreen } from './walk-detail/WalkDetailScreen';
