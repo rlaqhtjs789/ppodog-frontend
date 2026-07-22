@@ -76,6 +76,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [dogs, setDogs] = useState<Dog[]>([]);
   const [week, setWeek] = useState(() => computeWeek([]));
+  const [totalWalks, setTotalWalks] = useState(0);
   const [showDogSelect, setShowDogSelect] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
   const pendingDogIds = useRef<string[]>([]);
@@ -88,6 +89,7 @@ export function HomeScreen() {
         const [ds, walks] = await Promise.all([dogService.list(), walkService.list()]);
         if (!active) return;
         setDogs(ds);
+        setTotalWalks(walks.length);
         setWeek(computeWeek(walks.map((w) => w.startedAt)));
       })();
       return () => {
@@ -97,7 +99,13 @@ export function HomeScreen() {
   );
 
   const dogName = dogs[0]?.name ?? null;
-  const greeting = dogName ? `${withRang(dogName)} 오늘,` : '오늘도,';
+  // 첫 방문(총 산책 0건) = 디자인 S16 — 인사·CTA·발도장 카드를 "첫 산책" 버전으로.
+  const isFirstVisit = totalWalks === 0;
+  const greeting = dogName
+    ? `${withRang(dogName)} ${isFirstVisit ? '첫 산책,' : '오늘,'}`
+    : isFirstVisit
+      ? '첫 산책,'
+      : '오늘도,';
 
   const goWalk = (dogIds: string[]) =>
     router.push({ pathname: '/walk/active', params: { dogIds: dogIds.join(',') } });
@@ -159,7 +167,7 @@ export function HomeScreen() {
               <Icon name="paw" size={40} color={colors.white} />
             </View>
             <Text variant="brandTitle" color={colors.white} style={styles.ctaTitle}>
-              산책 시작
+              {isFirstVisit ? '첫 산책 시작' : '산책 시작'}
             </Text>
             <Text style={styles.ctaHint}>탭하면 바로 기록이 시작돼요</Text>
           </LinearGradient>
@@ -191,6 +199,7 @@ export function HomeScreen() {
               );
             })}
           </View>
+          {isFirstVisit ? <Text style={styles.weekHint}>오늘 첫 발도장을 찍어보세요</Text> : null}
         </View>
       </ScrollView>
 
@@ -281,4 +290,5 @@ const styles = StyleSheet.create({
   dotEmpty: { backgroundColor: colors.green050 },
   dotToday: { borderWidth: 2, borderColor: '#9FCCAD', borderStyle: 'dashed' },
   dayLabel: { fontSize: 11, color: colors.text400 },
+  weekHint: { fontSize: 12, color: colors.textDisabled, textAlign: 'center', marginTop: spacing.sm },
 });
