@@ -43,27 +43,41 @@ export function InquiryListScreen() {
         onBellPress={() => toast.show('알림은 곧 준비돼요', { emoji: '🐾' })}
       />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingBottom: spacing.xl }]}
-      >
-        {items.map((it) => (
-          <Pressable
-            key={it.id}
-            onPress={() => router.push(`/inquiry/${it.id}`)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          >
-            <View style={styles.cardTop}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {it.title}
-              </Text>
-              <InquiryStatusBadge status={it.status} />
-            </View>
-            <Text style={styles.cardDate}>{formatDate(it.createdAt)}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      {items.length === 0 ? (
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}>
+            <Icon name="chat" size={52} color="#9DB3A5" />
+          </View>
+          <View style={styles.emptyTexts}>
+            <Text style={styles.emptyTitle}>아직 문의 내역이 없어요</Text>
+            <Text style={styles.emptyDesc}>
+              궁금한 점이나 불편한 점이 있으면{'\n'}언제든 편하게 물어보세요
+            </Text>
+          </View>
+        </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingBottom: spacing.xl }]}
+        >
+          {items.map((it) => (
+            <Pressable
+              key={it.id}
+              onPress={() => router.push(`/inquiry/${it.id}`)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+            >
+              <View style={styles.cardTop}>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {it.title}
+                </Text>
+                <InquiryStatusBadge status={it.status} />
+              </View>
+              <Text style={styles.cardDate}>{formatDate(it.createdAt)}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>
         <Button
@@ -99,6 +113,26 @@ function formatDate(iso: string): string {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.md },
+
+  // 빈 상태 (S18)
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xl,
+    paddingHorizontal: 40,
+  },
+  emptyIcon: {
+    width: 120,
+    height: 120,
+    borderRadius: radius.pill,
+    backgroundColor: '#EDF3EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTexts: { alignItems: 'center', gap: spacing.sm },
+  emptyTitle: { fontSize: 19, fontWeight: '800', color: colors.text900 },
+  emptyDesc: { fontSize: 14, color: colors.text400, textAlign: 'center', lineHeight: 22 },
 
   card: {
     borderRadius: radius.xl,
