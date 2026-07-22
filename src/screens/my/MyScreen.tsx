@@ -123,7 +123,7 @@ export function MyScreen() {
           <MenuRow icon="bell" label="알림 설정" value="켜짐" onPress={() => soon('알림 설정')} />
           {/* [MVP 이후 보류] 구독 관리 — 결제 붙일 때 복구:
           <MenuRow icon="credit-card" label="구독 관리" value="무료" onPress={() => soon('구독 관리')} /> */}
-          <MenuRow icon="chat" label="문의하기" onPress={() => soon('문의하기')} />
+          <MenuRow icon="chat" label="문의하기" onPress={() => router.push('/inquiry')} />
           <MenuRow icon="gear" label="계정 관리" onPress={() => soon('계정 관리')} last />
         </View>
       </ScrollView>

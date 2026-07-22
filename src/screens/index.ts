@@ -6,6 +6,8 @@ export { DogEditScreen } from './dog-edit/DogEditScreen';
 export { HomeScreen } from './home/HomeScreen';
 export { RecordsScreen } from './records/RecordsScreen';
 export { MyScreen } from './my/MyScreen';
+export { InquiryListScreen } from './inquiry/InquiryListScreen';
+export { InquiryDetailScreen } from './inquiry/InquiryDetailScreen';
 export { WalkActiveScreen } from './walk-active/WalkActiveScreen';
 export { WalkCompleteScreen } from './walk-complete/WalkCompleteScreen';
 export { WalkDetailScreen } from './walk-detail/WalkDetailScreen';

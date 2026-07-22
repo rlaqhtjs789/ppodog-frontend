@@ -1,5 +1,14 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadow, spacing } from '../../theme';
 import { Text } from './Text';
@@ -13,6 +22,8 @@ export type BottomSheetProps = {
   scrimOpacity?: number;
   /** 스크림 탭 / 아래로 드래그로 닫기 허용. 기본 true */
   dismissOnBackdrop?: boolean;
+  /** 입력이 있는 시트 — 키보드가 뜨면 시트를 위로 밀어 올린다. 기본 false */
+  avoidKeyboard?: boolean;
 };
 
 /** 측정 전 시트를 화면 밖에 숨겨둘 넉넉한 폴백 높이 */
@@ -31,6 +42,7 @@ export function BottomSheet({
   children,
   scrimOpacity = 0.4,
   dismissOnBackdrop = true,
+  avoidKeyboard = false,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   // visible → false 여도 닫힘 애니메이션 동안 계속 마운트해 둔다.
@@ -111,9 +123,12 @@ export function BottomSheet({
 
   if (!mounted) return null;
 
+  const Fill = avoidKeyboard ? KeyboardAvoidingView : View;
+  const fillProps = avoidKeyboard ? { behavior: Platform.OS === 'ios' ? ('padding' as const) : undefined } : {};
+
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.fill}>
+      <Fill style={styles.fill} {...fillProps}>
         <Animated.View
           style={[styles.scrim, { backgroundColor: colors.text900, opacity: scrimAnimatedOpacity }]}
           pointerEvents="none"
@@ -133,7 +148,7 @@ export function BottomSheet({
           ) : null}
           {children}
         </Animated.View>
-      </View>
+      </Fill>
     </Modal>
   );
 }

@@ -31,6 +31,7 @@ import Poop from '../../../assets/icons/poop.svg';
 import Save from '../../../assets/icons/save.svg';
 import Send from '../../../assets/icons/send.svg';
 import Sun from '../../../assets/icons/sun.svg';
+import Trash from '../../../assets/icons/trash.svg';
 
 /** assets/icons 의 파일명과 1:1로 매칭되는 아이콘 이름 */
 const ICONS = {
@@ -61,6 +62,7 @@ const ICONS = {
   save: Save,
   send: Send,
   sun: Sun,
+  trash: Trash,
 } satisfies Record<string, FC<SvgProps>>;
 
 export type IconName = keyof typeof ICONS;
