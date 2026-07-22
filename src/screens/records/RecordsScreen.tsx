@@ -386,7 +386,7 @@ function timeOfDayLabel(iso: string): string {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xs, gap: spacing.xl },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xl },
 
   card: {
     backgroundColor: colors.surface,

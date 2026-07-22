@@ -218,9 +218,9 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xs, gap: spacing.xl },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.xl },
 
-  greetBlock: { gap: spacing.md, paddingTop: spacing.md },
+  greetBlock: { gap: spacing.md },
   // lineHeight 미지정 시 볼드 한글 상단이 라인 박스에 잘림 → 1.35배 확보
   greetTitle: { fontSize: 26, lineHeight: 35, fontWeight: '800', color: colors.text900 },
   weatherPill: {

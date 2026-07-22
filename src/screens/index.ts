@@ -7,4 +7,5 @@ export { HomeScreen } from './home/HomeScreen';
 export { RecordsScreen } from './records/RecordsScreen';
 export { MyScreen } from './my/MyScreen';
 export { WalkActiveScreen } from './walk-active/WalkActiveScreen';
+export { WalkCompleteScreen } from './walk-complete/WalkCompleteScreen';
 export { WalkDetailScreen } from './walk-detail/WalkDetailScreen';

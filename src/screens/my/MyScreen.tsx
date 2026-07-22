@@ -234,7 +234,7 @@ function computeStats(walks: Walk[]): { totalWalks: number; totalKm: string; str
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xs, gap: spacing.lg + 2 },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.lg + 2 },
   pressedSoft: { opacity: 0.96, transform: [{ scale: 0.995 }] },
 
   // 프로필 카드

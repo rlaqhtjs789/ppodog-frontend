@@ -13,6 +13,8 @@ export interface WalkService {
   create(input: CreateWalkInput): Promise<Walk>;
   /** 일부 필드만 수정(S7 오늘 컨디션 등). id/createdAt 은 못 바꾼다. */
   update(id: string, patch: Partial<CreateWalkInput>): Promise<Walk | undefined>;
+  /** 산책 기록 삭제(S7-2 기록 상세). */
+  remove(id: string): Promise<void>;
 }
 
 async function readAll(): Promise<Walk[]> {
@@ -52,5 +54,9 @@ export const walkService: WalkService = {
     next[idx] = updated;
     await writeAll(next);
     return updated;
+  },
+  async remove(id) {
+    const walks = await readAll();
+    await writeAll(walks.filter((w) => w.id !== id));
   },
 };

@@ -89,7 +89,7 @@ export function WalkActiveScreen() {
         durationS: elapsed,
         path,
       });
-      router.replace(`/walk/${walk.id}`);
+      router.replace(`/walk/complete?id=${walk.id}`);
     } finally {
       setSaving(false);
     }
