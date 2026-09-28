@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gtsngolf.ppodog"
+      "bundleIdentifier": "com.ppodog.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +17,7 @@
         "foregroundImage": "./assets/app-icon/android-adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.gtsngolf.ppodog"
+      "package": "com.ppodog.app"
     },
     "web": {
       "favicon": "./assets/app-icon/favicon.png"

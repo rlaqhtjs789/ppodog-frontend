@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Chip, Icon, Text } from '@/components';
+import { Button, Chip, Icon, Text, useToast } from '@/components';
 import { dogService, type DogGender } from '@/features/dog';
 import { POPULAR_BREEDS } from '@/features/dog/breeds';
 import { colors, radius, spacing } from '@/theme';
@@ -31,12 +31,13 @@ const FIELD_TITLE: Record<EditableField, string> = {
 };
 
 /**
- * S2 강아지 등록 / S2-E 필드 수정 — 로그인 없이 로컬 저장. 한 화면에 하나씩 스텝 플로우.
+ * S2 강아지 등록 / S2-E 필드 수정 — 게스트는 로컬, 로그인 상태는 서버에 저장. 한 화면에 하나씩 스텝 플로우.
  * - 등록 모드(기본): 이름 → 견종 → 생년월일 → 성별 → 몸무게 5스텝 후 dogService.create → 홈.
  * - 수정 모드(`mode=edit&dogId=&field=`): 해당 필드 스텝 하나만 프리필로 열어 dogService.update → 뒤로.
  */
 export function RegisterScreen() {
   const router = useRouter();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ mode?: string; dogId?: string; field?: string }>();
   const isEdit = params.mode === 'edit';
@@ -100,8 +101,11 @@ export function RegisterScreen() {
     return POPULAR_BREEDS.filter((b) => b.includes(q));
   }, [breedQuery]);
 
-  // 스텝별 다음 버튼 활성 조건 (이름·견종만 필수, 나머지는 선택)
-  const canProceed = step === 0 ? name.trim().length > 0 : step === 1 ? breed.length > 0 : true;
+  const canProceed = step === 0 ? name.trim().length > 0
+    : step === 1 ? breed.length > 0
+    : step === 2 ? isValidBirthday(year, month, day)
+    : step === 3 ? gender != null
+    : Number(weight) > 0 && Number.isFinite(Number(weight));
 
   const goBack = () => (isEdit || step === 0 ? router.back() : setStep((s) => s - 1));
 
@@ -112,6 +116,8 @@ export function RegisterScreen() {
     try {
       await dogService.update(params.dogId, fieldPatch(editField, { name, breed, year, month, day, gender, neutered, weight }));
       router.back();
+    } catch {
+      toast.show('강아지 정보를 저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -131,9 +137,11 @@ export function RegisterScreen() {
         birthday: toISODate(year, month, day),
         gender,
         neutered,
-        weightKg: weight ? Number(weight) : undefined,
+        weightKg: Number(weight),
       });
       router.replace('/(tabs)');
+    } catch {
+      toast.show('강아지를 등록하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setSaving(false);
     }
@@ -390,6 +398,16 @@ function toISODate(y: string, m: string, d: string): string | undefined {
   const mm = (m || '1').padStart(2, '0');
   const dd = (d || '1').padStart(2, '0');
   return `${y}-${mm}-${dd}`;
+}
+
+function isValidBirthday(y: string, m: string, d: string): boolean {
+  if (y.length !== 4 || !m || !d) return false;
+  const iso = toISODate(y, m, d);
+  if (!iso) return false;
+  const parsed = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime())
+    && parsed.toISOString().slice(0, 10) === iso
+    && parsed <= new Date();
 }
 
 function computeAge(y: string, m: string, d: string): number | null {

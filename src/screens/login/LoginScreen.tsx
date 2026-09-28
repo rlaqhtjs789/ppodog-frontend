@@ -1,23 +1,49 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Text, useToast } from '@/components';
 import { PawLogo } from '@/components/brand';
-import { SocialLoginButton, type SocialProvider } from '@/features/auth';
+import { authApi, authSession, SocialLoginButton, type SocialProvider } from '@/features/auth';
+import { dogApi } from '@/features/dog';
 import { colors, spacing } from '@/theme';
 
 /**
- * S10 로그인 (기존 회원) — "이미 계정 있어요" 진입. 재로그인 전용.
- * 소셜 버튼은 UI만; 실제 인증은 백엔드(NestJS auth) 연동 후 동작.
+ * S10 로그인 — 카카오 첫 인증이면 서버가 계정을 만들고,
+ * 강아지 등록 여부에 따라 홈 또는 등록 화면으로 이동한다.
  */
 export function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const [busy, setBusy] = useState(false);
 
-  const onProvider = (_provider: SocialProvider) => {
-    toast.show('로그인은 백엔드 연동 후 동작해요');
+  const onProvider = async (provider: SocialProvider) => {
+    if (busy) return;
+    if (provider !== 'kakao') {
+      toast.show('현재 카카오 로그인을 먼저 연결하고 있어요');
+      return;
+    }
+    if (!process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY) {
+      toast.show('카카오 앱 키가 설정되지 않았어요');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { login } = await import('@react-native-kakao/user');
+      const kakaoToken = await login();
+      const { accessToken } = await authApi.kakaoLogin({ accessToken: kakaoToken.accessToken });
+      await authApi.getMe(accessToken);
+      await authSession.save(accessToken);
+      const dogs = await dogApi.findAll();
+      router.replace(dogs.length > 0 ? '/(tabs)' : '/register');
+    } catch (error) {
+      console.error('LoginScreen.onProvider', error);
+      toast.show('로그인에 실패했어요. 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -35,12 +61,12 @@ export function LoginScreen() {
         <View style={styles.center}>
           <PawLogo size={88} />
           <Text variant="body" center color={colors.text600} style={styles.copy}>
-            가입할 때 쓴 계정으로 로그인하면{'\n'}산책 기록이 그대로 돌아와요
+            카카오로 계속하면 내 강아지를 만날 수 있어요{'\n'}처음이라면 계정이 자동으로 만들어져요
           </Text>
         </View>
 
         <View style={styles.actions}>
-          <SocialLoginButton provider="kakao" lastUsed onPress={() => onProvider('kakao')} />
+          <SocialLoginButton provider="kakao" lastUsed onPress={() => void onProvider('kakao')} />
           <SocialLoginButton provider="google" onPress={() => onProvider('google')} />
           <SocialLoginButton provider="apple" onPress={() => onProvider('apple')} />
           <Text variant="caption" center style={styles.terms}>

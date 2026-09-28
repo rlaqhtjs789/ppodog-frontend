@@ -1,4 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ApiError } from '@/lib/api';
+import { authSession } from '@/features/auth/session';
+import { dogApi, type CreateDogDto, type DogDto, type UpdateDogDto } from '../api';
 import type { CreateDogInput, Dog } from './types';
 
 const STORAGE_KEY = 'ppodog.dogs.v1';
@@ -11,6 +14,25 @@ const STORAGE_KEY = 'ppodog.dogs.v1';
  * 등록 모달을 열도록 함께 전환한다(src/screens/my/MyScreen.tsx 의 TODO 참고).
  */
 const GUEST_MAX_DOGS = 1;
+
+function fromDto(dto: DogDto): Dog {
+  return {
+    ...dto,
+    birthday: dto.birthday.slice(0, 10),
+    gender: dto.gender === 'MALE' ? 'male' : 'female',
+  };
+}
+
+function toDto(input: Partial<CreateDogInput>): UpdateDogDto {
+  return {
+    name: input.name,
+    breed: input.breed,
+    birthday: input.birthday ? `${input.birthday}T00:00:00.000Z` : undefined,
+    gender: input.gender?.toUpperCase() as CreateDogDto['gender'] | undefined,
+    weightKg: input.weightKg,
+    neutered: input.neutered,
+  };
+}
 
 /**
  * 강아지 서비스 인터페이스. 화면은 이 인터페이스에만 의존한다.
@@ -45,16 +67,31 @@ async function writeAll(dogs: Dog[]): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(dogs));
 }
 
-/** 게스트 모드용 로컬 구현 */
+/** 게스트는 로컬 저장소, 로그인 상태는 서버 Dog API를 사용한다. */
 export const dogService: DogService = {
   async list() {
+    if (await authSession.getToken()) return (await dogApi.findAll()).map(fromDto);
     return readAll();
   },
   async get(id) {
+    if (await authSession.getToken()) {
+      try {
+        return fromDto(await dogApi.findOne(id));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    }
     const dogs = await readAll();
     return dogs.find((d) => d.id === id) ?? null;
   },
   async create(input) {
+    if (await authSession.getToken()) {
+      if (!input.birthday || !input.gender || input.weightKg == null) {
+        throw new Error('생년월일, 성별, 몸무게를 입력해 주세요.');
+      }
+      return fromDto(await dogApi.create(toDto({ ...input, neutered: input.neutered ?? false }) as CreateDogDto));
+    }
     const dogs = await readAll(); // 이미 최대 1마리로 정리된 목록
     // 게스트는 최초 1마리만 — 이미 있으면 새로 추가하지 않고 기존 강아지를 그대로 유지한다.
     if (dogs.length >= GUEST_MAX_DOGS) return dogs[0];
@@ -67,6 +104,14 @@ export const dogService: DogService = {
     return dog;
   },
   async update(id, patch) {
+    if (await authSession.getToken()) {
+      try {
+        return fromDto(await dogApi.update(id, toDto(patch)));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    }
     const dogs = await readAll();
     const idx = dogs.findIndex((d) => d.id === id);
     if (idx === -1) return null;
@@ -77,6 +122,10 @@ export const dogService: DogService = {
     return updated;
   },
   async remove(id) {
+    if (await authSession.getToken()) {
+      await dogApi.remove(id);
+      return;
+    }
     const dogs = await readAll();
     await writeAll(dogs.filter((d) => d.id !== id));
   },

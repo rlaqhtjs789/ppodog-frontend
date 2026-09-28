@@ -16,7 +16,7 @@ docs/
 |---|---|
 | [architecture/](./architecture/) | [project-structure.md](./architecture/project-structure.md) — 디렉토리별 역할, "어디에 둘지" 기준 |
 | [design-system/](./design-system/) | [개요](./design-system/README.md) · [토큰](./design-system/tokens.md) · [컴포넌트](./design-system/components.md) |
-| [features/](./features/) | [splash-screen.md](./features/splash-screen.md) — 영상 스플래시 |
+| [features/](./features/) | [splash-screen.md](./features/splash-screen.md) — 영상 스플래시 · [kakao-login.md](./features/kakao-login.md) — 카카오 로그인 |
 | [assets/](./assets/) | [organization.md](./assets/organization.md) — 에셋 폴더 구성·용도 |
 
 ## 문서 추가 규칙
